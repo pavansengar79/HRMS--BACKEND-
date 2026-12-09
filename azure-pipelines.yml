@@ -1,7 +1,7 @@
-trigger:
-  branches:
-    include:
-      - main
+# Collaborator PAT mode (avoids GitHub webhook permission error).
+# Switch back to branch trigger once repo owner authorizes the Azure Pipelines GitHub App.
+trigger: none
+pr: none
 
 pool:
   vmImage: 'ubuntu-latest'
