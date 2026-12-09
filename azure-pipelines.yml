@@ -8,8 +8,8 @@ pool:
 
 variables:
   nodeVersion: '22.x'
-  # Set to the exact Backend Web App name you created in Azure Portal
-  appName: '1bsoft-hrms-backend'
+  appName: 'hrms-backend'
+  scmHost: 'hrms-backend-cdffg0g7cpd0c4aj.scm.centralindia-01.azurewebsites.net'
 
 # Required Secret Pipeline Variables (Azure DevOps -> Pipeline -> Edit -> Variables):
 #   AZURE_DEPLOY_USER = <userName from backend .PublishSettings, e.g. $1bsoft-hrms-backend>
@@ -56,7 +56,7 @@ steps:
         -X POST \
         -u "$AZURE_DEPLOY_USER:$AZURE_DEPLOY_PASS" \
         -T "$ZIP_PATH" \
-        "https://$(appName).scm.azurewebsites.net/api/zipdeploy?isAsync=true")
+        "https://$(scmHost)/api/zipdeploy?isAsync=true")
 
       if [ "$HTTP_CODE" != "200" ] && [ "$HTTP_CODE" != "202" ]; then
         echo "##vso[task.logissue type=error]ZipDeploy upload failed with HTTP $HTTP_CODE"
