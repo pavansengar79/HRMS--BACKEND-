@@ -13,7 +13,7 @@ const MAX_TOTAL_EXTENSION_DAYS = 30;
 exports.requestExtension = async (req, res, next) => {
   try {
     const orgId = req.user.orgId;
-    const userId = req.user.id;
+    const userId = req.user.userId || req.user.id; // token carries userId
     const { days, reason } = req.body;
 
     // Validation
