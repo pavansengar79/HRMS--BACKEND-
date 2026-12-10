@@ -157,7 +157,7 @@ const tempPassword = process.env.NODE_ENV === "development"
     try {
       await sendEmail({
         to:      contact_email,
-        subject: "Welcome to BenoSupport — Your login credentials",
+        subject: "Welcome to 1B – Your account is ready", 
         html:    credentialsTemplate({
           name:        contact_name,
           email:       contact_email,

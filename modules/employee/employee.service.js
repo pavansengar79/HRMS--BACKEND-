@@ -18,6 +18,7 @@ const Role             = require("../role/role.model");
 const bcrypt           = require("bcryptjs");
 const { sendEmail }    = require("../../utils/email/email");
 const { credentialsTemplate } = require("../../utils/email/templates/credentials");
+const Company          = require("../company/models/company.model");
 const EmployeeDocument = require("./models/employeeDocument.model");
 // seedLeaveBalances removed - balances are now calculated dynamically from policy
 const Subscription = require("../subscription/models/subscription.Models"); // T-27
@@ -677,14 +678,25 @@ exports.activateLogin = async (id, payload, user) => {
   employee.updatedBy = user.userId;
   await employee.save();
 
+  // Company name for the email only; a failed lookup must not block activation.
+  let companyName = "";
+  try {
+    if (employee.company_id) {
+      const company = await Company.findById(employee.company_id).select("company_name").lean();
+      companyName = company?.company_name || "";
+    }
+  } catch (e) {
+    companyName = "";
+  }
+
   await sendEmail({
     to:      employee.email,
-    subject: "Your HRMS Login Credentials",
+    subject: companyName ? `You've been invited to join ${companyName} on 1B` : "Your 1B account is ready",
     html:    credentialsTemplate({
       name:        employee.name,
       email:       employee.email,
       password:    tempPassword,
-      companyName: ""
+      companyName
     })
   });
 

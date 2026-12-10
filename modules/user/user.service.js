@@ -305,7 +305,7 @@ exports.inviteUser = async (data, currentUser) => {
 
   await sendEmail({
     to: data.email,
-    subject: "Your HRMS Account Has Been Created 🚀",
+    subject: "Your 1B account is ready",
     html: inviteTemplate({
       name: data.name || data.email.split("@")[0],
       companyName: company?.company_name || "HRMS",

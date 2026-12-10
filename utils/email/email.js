@@ -1,5 +1,14 @@
 // src/utils/email/email.js
 const nodemailer = require("nodemailer");
+const brand = require("../brand");
+
+// EMAIL_FROM may be a bare address (no-reply@1bsoft.org) or already include a
+// display name (1B <no-reply@1bsoft.org>). Both work.
+const senderAddress = () => {
+  const from = (process.env.EMAIL_FROM || "").trim();
+  if (from.includes("<")) return from;
+  return `"${brand.name}" <${from}>`;
+};
 
 const transporter = nodemailer.createTransport({
   host:   process.env.EMAIL_HOST,
@@ -14,7 +23,7 @@ const transporter = nodemailer.createTransport({
 exports.sendEmail = async ({ to, subject, html }) => {
   try {
     const info = await transporter.sendMail({
-      from:    `"HRMS" <${process.env.EMAIL_FROM}>`,
+      from:    senderAddress(),
       to,
       subject,
       html

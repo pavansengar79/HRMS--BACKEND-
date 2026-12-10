@@ -18,7 +18,8 @@ const OrgModule    = require("../orgModule/models/orgModule.model");
 const Role         = require("../role/role.model");
 const { sendEmail }           = require("../../utils/email/email");
 const { credentialsTemplate } = require("../../utils/email/templates/credentials");
-
+const { accountReadyTemplate, accountReadySubject } = require("../../utils/email/templates/accountReady");
+const { registrationReceivedTemplate, registrationReceivedSubject } = require("../../utils/email/templates/registrationReceived");
 const toSlug = (str) =>
   str.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -707,17 +708,13 @@ exports.publicRegister = async (payload) => {
   try {
     await sendEmail({
       to: contact_email,
-      subject: "Registration Submitted – Awaiting Approval",
-      html: `
-        <h2>Hello ${business_name},</h2>
-        <p>Thank you for registering with HRMS!</p>
-        <p>Your registration for <strong>${org_name}</strong> has been submitted and is pending approval.</p>
-        <p>Our team will review your application and send you login credentials once approved.</p>
-        <p><strong>Plan Selected:</strong> ${plan.name}</p>
-        <p><strong>Organization Email:</strong> ${finalWorkEmail}</p>
-        <br>
-        <p>Best regards,<br>HRMS Team</p>
-      `,
+      subject: registrationReceivedSubject(),
+      html: registrationReceivedTemplate({
+        name:      business_name,
+        orgName:   org_name || business_name,
+        planName:  plan.name,
+        workEmail: finalWorkEmail,
+      }),
     });
   } catch (e) {
     console.error("⚠️ Registration confirmation email failed:", e.message);
@@ -778,12 +775,13 @@ exports.createCustomer = async (payload) => {
   try {
     await sendEmail({
       to:      contact_email,
-      subject: "Welcome to BenoSupport — Your Login Credentials",
-      html:    credentialsTemplate({
-        name:        contact_name,
-        email:       contact_email,
-        password:    tempPassword,
-        companyName: business_name,
+      subject: accountReadySubject(),
+      html:    accountReadyTemplate({
+        name:     contact_name,
+        orgName:  business_name,
+        planName: plan.name,
+        email:    contact_email,
+        password: tempPassword,
       }),
     });
   } catch (e) {
@@ -908,12 +906,13 @@ exports.createOrgForCustomer = async (payload, customer) => {
     try {
       await sendEmail({
         to:      customer.contact_email,
-        subject: "Your HRMS Organisation is Ready — Login Credentials",
-        html:    credentialsTemplate({
-          name:        customer.contact_name,
-          email:       customer.contact_email,
-          password:    tempPassword,
-          companyName: org_name,
+        subject: accountReadySubject(),
+        html:    accountReadyTemplate({
+          name:     customer.contact_name,
+          orgName:  org_name,
+          planName: plan?.name,
+          email:    customer.contact_email,
+          password: tempPassword,
         }),
       });
     } catch (e) {
@@ -1074,12 +1073,13 @@ exports.approvePendingCustomer = async (customerId, adminEmail, ipAddress) => {
     try {
       await sendEmail({
         to: customer.work_email,
-        subject: "Your HRMS Organisation is Ready — Login Credentials",
-        html: credentialsTemplate({
-          name: customer.business_name,  // Person's name
-          email: customer.work_email,
+        subject: accountReadySubject(),
+        html: accountReadyTemplate({
+          name:     customer.business_name,  // Person's name
+          orgName:  org_name,
+          planName: plan?.name,
+          email:    customer.work_email,
           password: tempPassword,
-          companyName: org_name,
         }),
       });
     } catch (e) {
