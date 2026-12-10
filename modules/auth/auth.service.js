@@ -439,7 +439,7 @@ exports.forgotPassword = async (email) => {
   try {
     await sendEmail({
       to:      email,
-      subject: "Reset Your HRMS Password",
+      subject: "Reset your 1B password",  
       html:    forgotPasswordTemplate({ name: user.name, resetLink }),
     });
   } catch (emailError) {

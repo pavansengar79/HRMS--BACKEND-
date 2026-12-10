@@ -233,7 +233,7 @@ exports.createUnit = async (payload, reqUser) => {
       
       await sendEmail({
         to: admin_email,
-        subject: "Your HRMS Unit Admin Account Has Been Created 🚀",
+        subject: "Your 1B admin account is ready", 
         html: inviteTemplate({
           name: admin_name,
           companyName: company?.company_name || "HRMS",
