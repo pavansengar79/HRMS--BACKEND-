@@ -469,15 +469,11 @@ exports.overrideTenantPlan = async (tenantId, { planId, reason }, adminEmail, ip
   const customer = await Customer.findOne({ _id: tenantId, is_deleted: false });
   if (!customer) throw new AppError("Customer not found", 404);
 
-  const plan = await Plan.findById(planId);
-  if (!plan) throw new AppError("Plan not found", 404);
+  const { loadPlan, assertPlanFits, applyPlanToOrg } = require("../../utils/planChange");
+  const plan = await loadPlan(planId);
 
-  const previousPlanId = customer.plan_id;
-  const previousPlanName = customer.plan_id?.name || "—";
-
-  // Update customer's plan
-  customer.plan_id = planId;
-  await customer.save();
+  const previousPlan     = await Plan.findById(customer.plan_id).select("name").lean();
+  const previousPlanName = previousPlan?.name || "—";
 
   // Get organization for this customer
   const organization = await Organization.findOne({
@@ -485,23 +481,24 @@ exports.overrideTenantPlan = async (tenantId, { planId, reason }, adminEmail, ip
     is_deleted: false
   });
 
-  // Update subscription if org exists
   if (organization) {
-    await Subscription.findOneAndUpdate(
-      { org_id: organization._id, is_active: true },
-      {
-        plan_id: planId,
-        plan_snapshot: {
-          name: plan.name,
-          package_type: plan.package_type,
-          price_monthly: plan.price_monthly,
-          price_annual: plan.price_annual,
-          seat_limit: plan.seat_limit,
-          modules: plan.modules,
-          features: plan.features,
-        },
-      }
-    );
+    // Block if the org does not fit the plan (seats, companies, company users)
+    await assertPlanFits(organization._id, plan);
+
+    // Subscription snapshot (module slugs + structure level), org modules
+    // on/off and customer plan — all in one transaction.
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        await applyPlanToOrg({ orgId: organization._id, plan, actor: adminEmail, session });
+      });
+    } finally {
+      await session.endSession();
+    }
+  } else {
+    // No organisation yet (registration not approved) — only the customer's plan changes
+    customer.plan_id = plan._id;
+    await customer.save();
   }
 
   await AuditLog.create({
