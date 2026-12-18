@@ -37,6 +37,7 @@ const MODULE_MAP = {
   holiday:            ["holiday"],
   department:         ["department"],
   designation:        ["designation"],
+  crm:                ["crm"],
 };
 
 const filterPermissions = (permissions, subscription) => {
