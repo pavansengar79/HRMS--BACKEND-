@@ -223,6 +223,21 @@ if (cron && !process.env.VERCEL) {
   })
 
   console.log('[Cron] Delegation expiry scheduled — runs at midnight daily');
+  
+  // ─── CRM document expiry reminders ────────────────────────────────
+  const { runCrmDocExpiry } = require('./jobs/crmDocExpiry.job');
+
+  cron.schedule('0 9 * * *', async () => {
+    console.log('[Cron] Running CRM document expiry reminders...');
+    try {
+      const result = await runCrmDocExpiry();
+      console.log(`[Cron] CRM document expiry: ${result.emails_sent} email(s) sent for ${result.documents_due} document(s)`);
+    } catch (err) {
+      console.error('[Cron] CRM document expiry failed:', err.message);
+    }
+  }, { timezone: 'Asia/Kolkata' });
+
+  console.log('[Cron] CRM document expiry reminders scheduled — runs at 9:00 AM IST daily');
 }
 
 module.exports = app;
