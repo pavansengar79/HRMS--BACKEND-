@@ -136,4 +136,8 @@ router.use("/biometric", biometricRoutes);
 const searchRoutes = require("./modules/search/search.routes");
 router.use("/search", searchRoutes);
 
+// ── CRM module + AI settings (new, separate from HRMS) ──
+router.use("/crm",         require("./modules/crm/crm.routes"));
+router.use("/ai-settings", require("./modules/aiSettings/aiSettings.routes"));
+
 module.exports = router;
