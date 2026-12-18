@@ -13,7 +13,11 @@
 
 const mongoose = require("mongoose");
 const readline = require("readline");
+const dns = require("dns");
 require("dotenv").config();
+
+// Same as server.js: use DNS_SERVERS so mongodb+srv works on networks that block SRV lookups
+if (process.env.DNS_SERVERS) dns.setServers(process.env.DNS_SERVERS.split(",").map((s) => s.trim()).filter(Boolean));
 
 const Module     = require("../modules/module/models/module.model");
 const Permission = require("../modules/permission/permission.model");
