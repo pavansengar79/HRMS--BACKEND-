@@ -2,11 +2,13 @@
 
 const service = require("./profile.service");
 const docs = require("../documents/document.service");
+const records = require("../records/records.service");
 const { handle } = require("../common/http");
 
 const withReadiness = async (user, profile) => {
   const doc = await service.loadProfile(user, profile._id);
-  return { ...profile, document_readiness: await docs.readinessForProfile(user, doc) };
+  const [readiness, experience] = await Promise.all([docs.readinessForProfile(user, doc), records.experience(user, doc)]);
+  return { ...profile, document_readiness: readiness, experience };
 };
 
 exports.companies = handle(async (req, res) => {
@@ -54,4 +56,9 @@ exports.archive = handle(async (req, res) => {
 
 exports.history = handle(async (req, res) => {
   res.json({ success: true, data: await service.profileHistory(req.user, req.params.id, req.query.limit) });
+});
+
+exports.experience = handle(async (req, res) => {
+  const doc = await service.loadProfile(req.user, req.params.id);
+  res.json({ success: true, data: await records.experience(req.user, doc) });
 });
