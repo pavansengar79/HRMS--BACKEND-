@@ -7,6 +7,7 @@
 const AppError = require("../../../utils/appError");
 const { CRMDocument, CRMDocChecklist } = require("./document.model");
 const { CRMSellerProfile } = require("../profile/profile.model");
+const { CRMContract } = require("../records/records.model");
 const profileService = require("../profile/profile.service");
 const { DEFAULT_CHECKLIST, checklistKeyFor } = require("./checklist.defaults");
 const { VALIDITY, daysToExpiry, validityStatus, EXPIRING_DAYS } = require("./expiry");
@@ -154,7 +155,8 @@ const listForProfile = async (user, profileId, { include_archived } = {}) => {
   const profile = await profileService.loadProfile(user, profileId);
   const docs = await CRMDocument.find(readFilter(user, { seller_profile_id: profile._id }))
     .sort({ category: 1, document: 1, valid_till: -1 }).lean();
-  const views = docs.map((d) => toView(d));
+  const contracts = await CRMContract.find({ _id: { $in: docs.map((d) => d.contract_id).filter(Boolean) } }).select("contract_code").lean();
+  const views = docs.map((d) => ({ ...toView(d), contract_code: contracts.find((c) => String(c._id) === String(d.contract_id))?.contract_code || null }));
   const { items, is_default } = await getChecklist(user);
   const r = readiness(items, views);
   return {
@@ -176,10 +178,30 @@ const readinessForProfile = async (user, profileDoc) => {
 
 const newDocCode = (user) => nextCode(toObjectId(user.orgId), ENTITY, "D", 4);
 
+// Phase 2: a document can prove a contract (work order, completion certificate).
+const contractLink = async (profile, raw) => {
+  if (!raw) return null;
+  const id = toObjectId(raw);
+  const c = id && (await CRMContract.findOne({ _id: id, seller_profile_id: profile._id }).select("_id").lean());
+  if (!c) throw fieldError({ contract_id: "Choose a contract of this profile" }, LABELS);
+  return c._id;
+};
+
+// Save an already-checked document linked to a contract (used by the work-order flow).
+const createLinkedDocument = async (user, profile, values, contractId, reason) => {
+  const doc = await createRecord({
+    Model: CRMDocument, entityType: ENTITY, user, companyId: profile.company_id,
+    data: { visibility: profile.visibility, ...values, doc_code: await newDocCode(user), seller_profile_id: profile._id, contract_id: contractId },
+    reason: reason || "Added to Doc Library",
+  });
+  return toView(doc);
+};
+
 const createDocument = async (user, profileId, body = {}) => {
   const profile = await profileService.loadProfile(user, profileId);
   assertCanEdit(user, profile, "Seller profile");
   const values = await cleanDocInput(user, body, { creating: true });
+  if (body.contract_id) values.contract_id = await contractLink(profile, body.contract_id);
   const access = {};
   for (const f of ACCESS_FIELDS) if (f in body) access[f] = body[f];
   const doc = await createRecord({
@@ -196,12 +218,16 @@ const createDocument = async (user, profileId, body = {}) => {
 const updateDocument = async (user, id, body = {}) => {
   const doc = await loadDoc(user, id);
   const values = await cleanDocInput(user, body);
+  if ("contract_id" in body) {
+    const profile = await CRMSellerProfile.findById(doc.seller_profile_id).select("_id").lean();
+    values.contract_id = await contractLink(profile, body.contract_id);
+  }
   const oldValid = doc.valid_till ? doc.valid_till.getTime() : null;
   const access = {};
   for (const f of ACCESS_FIELDS) if (f in body) access[f] = body[f];
   const { doc: saved, changed } = await updateRecord({
     doc, entityType: ENTITY, user, body: { ...values, ...access },
-    allowedFields: [...Object.keys(DOC_RULES), "is_mandatory", "checklist_key", "ai_doc_type", "file"],
+    allowedFields: [...Object.keys(DOC_RULES), "is_mandatory", "checklist_key", "ai_doc_type", "file", "contract_id"],
     reason: body.change_reason, label: LABEL,
   });
   // A new validity date starts the reminders again.
@@ -307,6 +333,6 @@ const applyDocument = async (user, profileId, body = {}) => {
 module.exports = {
   ENTITY, DOC_RULES, cleanDocInput, toView, readiness,
   getChecklist, setChecklist, listForProfile, readinessForProfile,
-  createDocument, updateDocument, archiveDocument, documentHistory, expiring, applyDocument,
+  createDocument, updateDocument, archiveDocument, documentHistory, expiring, applyDocument, createLinkedDocument,
   writeAudit,
 };

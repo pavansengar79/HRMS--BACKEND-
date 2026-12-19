@@ -39,4 +39,10 @@ module.exports = {
     "Hardware / IT equipment", "Consumables", "Stationery", "Uniform & PPE", "Software licence", "Tools & equipment", "Other",
   ],
   Profile_Status: ["Draft", "Active", "Suspended"],
+  // Client Segmentation List sheet (Phase 2)
+  Client_Sector: [
+    "BFSI", "IT&ITES", "Media & Telecom", "Retail, CPG & Hospitality", "Healthcare & Life Sciences",
+    "Manufacturing & Automotive", "Travel, Transport & Logistics", "Energy, Resources & Utilities",
+    "Real Estate & Construction", "Public Sector, Gov & Education", "Professional Services",
+  ],
 };

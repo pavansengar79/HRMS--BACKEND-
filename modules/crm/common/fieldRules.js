@@ -6,7 +6,8 @@
 // Types:
 //   text[:max]  trimmed text (default max 500)
 //   id:<check>  gstin | pan | ifsc | cin | udyam (validators.js)
-//   email | url | date | amount
+//   email | url | date | amount | int | phone | sac
+//   textlist[:max]       several free-text values (array or "a, b; c")
 //   enum:<RefList>       one value of that dropdown (defaults + organisation values)
 //   enumlist:<RefList>   several values of that dropdown
 // Empty values ("" / null) clear the field.
@@ -17,8 +18,8 @@ const { checks, toIsoDate, toAmount } = require("../ai/validators");
 const isEmpty = (v) => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
 
 const emptyFor = (type) => {
-  if (type.startsWith("enumlist:")) return [];
-  if (type === "date" || type === "amount") return null;
+  if (type.startsWith("enumlist:") || type.startsWith("textlist")) return [];
+  if (type === "date" || type === "amount" || type === "int") return null;
   return "";
 };
 
@@ -52,6 +53,26 @@ const cleanOne = (type, raw, lists) => {
       const n = toAmount(raw);
       if (n === null) return { error: "Amount could not be understood" };
       return n < 0 ? { error: "Amount cannot be negative" } : { value: n };
+    }
+    case "int": {
+      const n = toAmount(raw);
+      if (n === null || !Number.isInteger(n)) return { error: "Enter a whole number" };
+      return n < 0 ? { error: "Cannot be negative" } : { value: n };
+    }
+    case "phone": {
+      const v = String(raw).trim();
+      return /^[+0-9][0-9 -]{6,18}$/.test(v) ? { value: v } : { error: "Phone number looks wrong" };
+    }
+    case "sac": {
+      const v = String(raw).replace(/\s+/g, "");
+      return /^[0-9]{4,8}$/.test(v) ? { value: v } : { error: "SAC / HSN code must be 4 to 8 digits" };
+    }
+    case "textlist": {
+      const max = Number(arg) || 50;
+      const arr = (Array.isArray(raw) ? raw : String(raw).split(/[;,\n]/)).map((v) => String(v).trim()).filter(Boolean);
+      const seen = new Set();
+      const uniq = arr.filter((v) => !seen.has(v.toLowerCase()) && seen.add(v.toLowerCase()));
+      return uniq.length > max ? { error: `At most ${max} values` } : { value: uniq.map((v) => v.slice(0, 100)) };
     }
     case "enum": {
       const s = String(raw).trim();

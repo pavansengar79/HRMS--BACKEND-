@@ -31,6 +31,17 @@
 //   GET    /documents/expiring?days=30  expiring / expired documents            (crm.documents.read)
 //   GET    /doc-checklist               standard document checklist             (crm.documents.read)
 //   PUT    /doc-checklist               replace it { items } or { reset: true } (crm.reflist.update)
+//
+// Phase 2 — Catalogue, Customers, Contracts (crm.<kind>.read / create / update)
+//   GET    /profiles/:id/{catalogue|customers|contracts}   list (filters: q, status, category, customer_id, year)
+//   POST   /profiles/:id/{catalogue|customers|contracts}   add
+//   GET    /{catalogue|customers|contracts}/:id            one record (+ contracts / documents)
+//   PUT    /{catalogue|customers|contracts}/:id            change
+//   PATCH  /{catalogue|customers|contracts}/:id/archive    { archived: true|false }
+//   GET    /{catalogue|customers|contracts}/:id/history    audit log
+//   GET    /profiles/:id/experience                         experience snapshot     (crm.contracts.read)
+//   POST   /profiles/:id/apply-work-order                   AI work order → customer + contract + document
+//                                                           (crm.contracts.create + crm.documents.create)
 
 const express = require("express");
 const { authenticate } = require("../../middlewares/auth.middleware");
@@ -44,6 +55,7 @@ const files   = require("./files/crmFile.controller");
 const ai      = require("./ai/ai.controller");
 const profile = require("./profile/profile.controller");
 const docs    = require("./documents/document.controller");
+const records = require("./records/records.controller");
 
 const router = express.Router();
 
@@ -82,5 +94,17 @@ router.patch("/documents/:id/archive", can("crm.documents.update"), docs.archive
 router.get("/documents/:id/history", can("crm.documents.read"), docs.history);
 router.get("/doc-checklist", can("crm.documents.read"), docs.getChecklist);
 router.put("/doc-checklist", can("crm.reflist.update"), docs.setChecklist);
+
+// ── Phase 2: catalogue, customers, contracts ────────────────
+for (const kind of ["catalogue", "customers", "contracts"]) {
+  router.get(`/profiles/:id/${kind}`, can(`crm.${kind}.read`), records.list(kind));
+  router.post(`/profiles/:id/${kind}`, can(`crm.${kind}.create`), records.create(kind));
+  router.get(`/${kind}/:id`, can(`crm.${kind}.read`), records.get(kind));
+  router.put(`/${kind}/:id`, can(`crm.${kind}.update`), records.update(kind));
+  router.patch(`/${kind}/:id/archive`, can(`crm.${kind}.update`), records.archive(kind));
+  router.get(`/${kind}/:id/history`, can(`crm.${kind}.read`), records.history(kind));
+}
+router.get("/profiles/:id/experience", can("crm.contracts.read"), profile.experience);
+router.post("/profiles/:id/apply-work-order", can("crm.contracts.create"), can("crm.documents.create"), records.applyWorkOrder);
 
 module.exports = router;

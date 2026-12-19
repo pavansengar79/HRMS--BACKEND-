@@ -28,6 +28,17 @@ const CRM_PERMISSIONS = [
   perm("documents", "read",   "View Doc Library",      "View documents, checklist and expiry alerts"),
   perm("documents", "create", "Add Documents",         "Add documents to the Doc Library"),
   perm("documents", "update", "Edit Documents",        "Change or archive documents in the Doc Library"),
+
+  // Phase 2 — catalogue, customers, contracts
+  perm("catalogue", "read",   "View Catalogue",        "View products and services offered"),
+  perm("catalogue", "create", "Add Catalogue Items",   "Add products and services to the catalogue"),
+  perm("catalogue", "update", "Edit Catalogue",        "Change or archive catalogue items"),
+  perm("customers", "read",   "View Customers",        "View customers (clients)"),
+  perm("customers", "create", "Add Customers",         "Add customers"),
+  perm("customers", "update", "Edit Customers",        "Change or archive customers"),
+  perm("contracts", "read",   "View Contracts",        "View contracts / work orders and the experience summary"),
+  perm("contracts", "create", "Add Contracts",         "Add contracts, also from a work order read with AI"),
+  perm("contracts", "update", "Edit Contracts",        "Change or archive contracts"),
 ];
 
 // System roles that receive every CRM permission.
